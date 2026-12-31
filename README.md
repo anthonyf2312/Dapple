@@ -21,7 +21,10 @@ Every version is glass over a wallpaper. Only the weight of the glass changes.
 | **Dapple Light** | Liquid Glass, but lighter. |
 | **Dapple Dark** | Liquid Glass, but darker. |
 
-Enable one at a time.
+> [!IMPORTANT]
+> Turn on one version at a time. With two on, they blend into something that matches neither. Flavours are the exception, because they're made to be added to a version.
+
+With **Dapple Light** or **Dapple Dark**, set Discord's own appearance to match, in Settings → Appearance. Dapple keeps its look either way, but the parts of Discord it doesn't restyle follow that setting.
 
 | | Dark | Light |
 | --- | --- | --- |
@@ -60,6 +63,8 @@ https://raw.githubusercontent.com/anthonyf2312/Dapple/main/dist/Dapple.theme.css
 
 For the other versions, end the link with `Dapple-Light.theme.css` or `Dapple-Dark.theme.css`. Flavours work the same way, from `dist/flavours/`.
 
+To stay on one release, or go back to it, change `main` in the link to its tag from the [releases page](https://github.com/anthonyf2312/Dapple/releases), like `v1.2.2`. Fixes won't reach that link.
+
 ### As a file
 
 This is the way to install on BetterDiscord. If Discord breaks something, you'll need to download the fixed file yourself.
@@ -86,7 +91,7 @@ html:root {
 }
 ```
 
-Text on your accent colour turns black or white by itself, so it stays readable.
+Text on your accent colour turns black or white by itself, and links use a shade of it that suits the background, so both stay readable.
 
 ## Font
 
@@ -177,7 +182,7 @@ Install every weight, not just one. With a single weight installed, every title 
 
 ## Your own wallpaper
 
-Add this to your QuickCSS. The image has to be on a host your client allows, such as `i.imgur.com` or `*.github.io`.
+Add this to your QuickCSS. The image has to be on a host your client allows, such as `raw.githubusercontent.com` or your own GitHub Pages site on `*.github.io`. Imgur is allowed too, but it has blocked visitors from the UK since September 2025, so its images won't load there.
 
 ```css
 html:root {
@@ -186,14 +191,21 @@ html:root {
 }
 ```
 
-The built-in wallpapers are each measured when Dapple is built, so they get exactly as much dimming as they need. A custom image uses Arcella Alps' values, so a very bright one may need these too:
+The built-in wallpapers are each measured when Dapple is built, so they get exactly as much dimming as they need. A custom image uses Arcella Alps' values, so a very bright or very dark one may need these too:
 
 ```css
 html:root {
-  --dp-dim-panel: 0.55;   /* lower is darker */
+  /* Discord in dark mode, for a bright image. Lower is darker. */
+  --dp-dim-panel: 0.55;
   --dp-dim-content: 0.45;
+
+  /* Discord in light mode, for a dark image. Lower is paler. */
+  --dp-lift-panel: 0.22;
+  --dp-lift-content: 0.22;
 }
 ```
+
+These only change **Dapple** itself. The glass in Dapple Light and Dapple Dark is thick enough for any image, so they don't use them.
 
 ## What's in it
 
@@ -227,6 +239,8 @@ npm run check
 ```
 
 It builds, then checks every class name Dapple styles and every Discord colour it replaces against Discord's current files. It needs an internet connection.
+
+GitHub runs the same check on every push and pull request, and once a week in between. If the weekly one fails, it opens an issue, because that means Discord has changed something. When a new version number in `package.json` reaches `main` and passes, GitHub publishes it as a release.
 
 ## Credits
 

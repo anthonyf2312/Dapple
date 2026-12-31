@@ -2,7 +2,7 @@
 
 **Concept:** what if Apple designed Discord. The app rebuilt on Apple's rules: a floating functional layer over content, one quiet accent, type that does the work, and motion that behaves like physics.
 
-**Status:** built and tested in real Discord. The version number lives in `build.mjs`.
+**Status:** built and tested in real Discord. The version number lives in `package.json`.
 
 | File | Purpose |
 | --- | --- |
@@ -10,6 +10,7 @@
 | `src/theme.css` | The theme, written against the live client |
 | `build.mjs` | Generates `dist/`, with wallpapers embedded |
 | `check.mjs` | Tests the built themes against today's Discord (`npm run check`) |
+| `.github/workflows/check.yml` | Builds and checks on every push and once a week, and publishes new versions |
 | `design/preview.html` | Interactive mock, reads the same tokens |
 | `design/screens/` | Renders of the mock, plus `discord.png` and `discord-light.png`, real captures with placeholder content |
 | `design/social.html` | The GitHub social preview, rendered to `.github/social-preview.jpg` |
@@ -36,11 +37,13 @@ CSS can't sample what's behind a surface, so the glass clamps its backdrop inste
 
 **The clamp is measured per wallpaper.** Transparency and legibility pull against each other, so one fixed value would make every wallpaper as dark as the brightest one needs. Instead `build.mjs` blurs each image the way the glass will and reads its peak brightness and darkest band. Each one then gets only the clamp it needs, as `--dp-dim-*` and `--dp-lift-*`. Arcella Alps stays open, and the brightest Flavour, Pelomyxa Pass, is held back further. It's still pure CSS, because the numbers are worked out ahead of time.
 
+The build aims for a floor each wallpaper can reach. `contrast()` only pulls dark bands toward mid grey, so on light chat glass nothing can lift the darkest band past 203 out of 255. The target is 198, and the wallpapers land between 194 and 198.
+
 **On thin glass the text does the work, not the tint.** Liquid Glass uses solid labels and stronger link, red and syntax colors, and code sits in a darker well, so the glass can stay transparent.
 
 Text never sits directly on a wallpaper. The title bar, the channel title, the back and forward buttons and server banners all use glass chips.
 
-Role colors are set by each server. A filter deepens names on light glass and lifts them on dark, keeping the hue.
+Role colors are set by each server. A filter deepens names on light glass and lifts them on dark, keeping the hue. On the dimmest chat glass of both light versions, all ten of Discord's basic role colors pass 4.5:1.
 
 ## Apple's language, mapped to Discord
 
@@ -71,6 +74,8 @@ Role colors are set by each server. A filter deepens names on light glass and li
 | Tertiary label | 30% opacity, 1.72:1 | 70 to 84% | HIG tiers only pass on pure white |
 | Warning and success text | Orange `#FF8D28` and green `#34C759`, 2.31:1 and 2.22:1 on white | `#8F4700` and `#0F6B2C` on light, 6.84:1 and 6.65:1 | The fills are too pale to read as text on light glass |
 
+**Any accent has to work, not just the default.** Text on the accent switches between black and white on luminance, because contrast is measured on luminance. OKLCH lightness is close, but it put white on `#007AFF` at 4.02:1. Hovered and selected fills lean away from their text, so a change of state never costs contrast. Links take the accent's hue at a fixed OKLCH lightness. The same HSL lightness is far brighter in yellow than in blue, so yellow links came out at 3.1:1 on white. Across 979 accents, text on the accent is never below 4.56:1, and links are never below 4.5:1 on the dimmest chat glass of any version.
+
 The warning and success figures are calculated, not yet measured in the client. At the limits the glass is clamped to, in light and in dark, both text colors work out slightly stronger than the existing red text.
 
 **Motion.** Real springs in Apple's terms, sampled into CSS `linear()`, so transitions stay interruptible with no JavaScript.
@@ -81,7 +86,7 @@ The warning and success figures are calculated, not yet measured in the client. 
 | Press, small state change | 1.0 / 0.22 | 310ms |
 | Menus and sheets arriving | 0.85 / 0.34 | 455ms |
 
-**Accessibility.** Reduce Transparency swaps glass for solids, Increase Contrast strengthens labels and hairlines, and Reduce Motion, plus Discord's own setting, replaces springs with short fades.
+**Accessibility.** Reduce Transparency swaps glass for solids, Increase Contrast strengthens labels and hairlines, and Reduce Motion, plus Discord's own setting, replaces springs with short fades. `--dp-motion` is 0 under either, so nothing grows, slides or blurs in.
 
 ## How the theme targets Discord
 
@@ -89,9 +94,11 @@ Checked against Discord 1.0.9267 on Chrome 152.
 
 - **Old variables are gone.** `--background-primary`, `--text-normal` and `--accent-hue` have no definitions or uses.
 - **`:root` alone loses.** Tokens are declared on the `.theme-*` classes and `.visual-refresh`, and lazy stylesheets can load after a theme, so the theme repeats those selectors to outrank them without `!important`.
-- **Hashes rotate, names don't.** In `src/theme.css`, `.panels` means Discord's class with any ending, and the build matches it by the start of the name, whether it's the first class on an element or a later one. Matching any part of the name would also catch longer names that end the same way: `bar` sits inside `sidebar_` and `toolbar_`, and Discord's newer endings can contain an underscore. `npm run check` tests every name against Discord's current class list, for the normal release and the test release.
+- **Hashes rotate, names don't.** In `src/theme.css`, `.panels` means Discord's class with any ending, and the build matches it by the start of the name, whether it's the first class on an element or a later one. Matching any part of the name would also catch longer names that end the same way: `bar` sits inside `sidebar_` and `toolbar_`, and Discord's newer endings can contain an underscore. `npm run check` tests every name against the stylesheets Discord is serving that day. It also warns about names missing from the test release, when the community list it reads for that is recent enough.
 - **The accent is a hundred shades, not one.** Discord keeps blurple as numbered shades, `--blurple-1` to `--blurple-100`, with `--brand-*` and `--opacity-blurple-*` built on them. Its mentions, reactions, tab lines, hover states and tints all come from those, so replacing only the middle shade leaves the rest blurple. `build.mjs` writes every shade from `--dp-accent`, lighter and darker by the same steps Discord uses, so a custom accent reaches everything.
 - **Discord stores colors as bare numbers.** A shade is kept as `234.935 85.556% 64.706%` and wrapped where it's used, as `hsl(var(--blurple-50-hsl)/1)`. A value that starts with `from` turns that wrapper into a relative color, which is how a shade can follow a variable.
+- **Parts of the page carry their own light or dark class.** Discord puts `theme-light` or `theme-dark` on the sidebar, the title bar and every profile, not only on the page. Its rules for those classes can color something directly, like the user panel icons. A colored profile picks its class from its own colors, so it has to bring its own label colors, while everything else follows the page.
+- **Two accounts can have different layouts.** Discord wraps the chat in `.channelArea` only for accounts in its Friends sidebar test. A rule that relied on it put a second sheet of glass over the chat for everyone else. Check a layout hook against Discord's scripts, not just one account.
 - **The header is anchored to chat.** CSS anchor positioning lets it follow the member list and side panels without knowing about them.
 - **Nitro themes use two systems.** Color amounts and `--background-gradient-*` both need neutralizing.
 
@@ -106,6 +113,8 @@ Checked against Discord 1.0.9267 on Chrome 152.
 - **Sheens wash out labels.** The diagonal highlight lands on the top-left of each panel, right where section headers sit, so keep it subtle.
 - **`backdrop-filter` traps fixed children.** It makes the element their containing block, so the chip behind the window buttons is a pseudo-element.
 - **Never animate opacity, filter or mask on an ancestor of glass.** It becomes a backdrop root and the blur stops seeing the page.
+- **Nothing that moves goes inside glass.** An element with `backdrop-filter` is drawn as one piece with everything in it, shadow included. An animated profile effect redraws that whole piece on every frame, which is the likely cause of the dark box reported around one. Profile popouts have no glass, shadow or clip of their own, and a plain profile gets its glass on a layer behind its contents.
+- **Keep `:has()` short.** Each one is checked again as the page changes. Looking one level down, `:has(> .child)`, instead of searching everything below took a one-class change from 0.38 ms to 0.22 ms in a mock of 1,700 elements. The page rule is nearly all of what's left. It stays, because a page it doesn't recognize still gets glass.
 - **Keep the composer in flow.** A fixed negative margin lets messages scroll under it while a long draft still shrinks the transcript.
 - **The lens needs a known height.** The composer grows, so it uses a top-rim-only map.
 - **Don't mask a backdrop blur for scroll edges.** It leaves a hard cut, so use an eased gradient.
@@ -123,11 +132,14 @@ Checked against Discord 1.0.9267 on Chrome 152.
 
 - **Real Discord, loaded through Equicord, every version on every wallpaper:** 1,080 interface labels across 24 combinations, with no failures and a lowest of 4.58:1. Each label is judged on the 10th percentile of the pixels behind it, so one straddling a bright band can't pass on its median. Channel names are included. Role-colored names are excluded, because each server sets them.
 - **The check can fail.** With the glass removed, the same run drops to 1.05:1 and fails up to 24 labels.
-- **Against today's Discord, automatically.** `npm run check` tests every class name against Discord's current list, and every Discord variable and blurple shade against all of its stylesheets. It can fail too: the released 1.2.0 fails it on 152 shades, and it catches each kind of deliberate mistake.
+- **Against today's Discord, automatically.** `npm run check` tests every class name, Discord variable and blurple shade against all of its stylesheets. It can fail too: the released 1.2.0 fails it on 152 shades, and it catches each kind of deliberate mistake.
 - **The accent, in a browser.** Discord's own stylesheets with Dapple on top, in Chrome 152. Mentions, reactions, tab lines and tints resolve to the accent, for the default blue and for a green and an orange set the way the README says to.
+
+- **The 1.2.2 fixes, in a browser.** Discord's own stylesheets with Dapple on top: profile text in every version and appearance, popout glass, panel icons, accents, links, both Reduce Motion settings, solid surfaces and where the page glass goes. The same checks fail on 1.2.1.
 
 **Not verified:**
 
+- The 1.2.2 fixes in the real client, and the flickering reported around the Always Watching profile effect, which nobody has reproduced yet.
 - The accent shades, the error, warning and success colors and the mapped shadows in the real client. They resolve correctly against Discord's stylesheets, but nobody has looked at them over a wallpaper yet, and the new text colors haven't been through the contrast run.
 
 - Menus and sheets on these wallpapers. They keep their own thicker glass, which last passed on the previous wallpapers with a lowest of 5.73:1.

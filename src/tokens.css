@@ -60,14 +60,21 @@
   --dp-sheet-ease: linear(0, 0.016 2.2%, 0.056 4.4%, 0.148 7.8%, 0.516 18.9%, 0.642 23.3%, 0.745 27.8%, 0.826 32.2%, 0.899 37.8%, 0.954 44.4%, 0.988 52.2%, 1.005 64.4%, 1);
   --dp-sheet-t: 455ms; /* 0.85 / 0.34: menus and sheets arriving */
 
+  --dp-motion: 1; /* 0 under Reduce Motion: nothing grows, slides or blurs in, and only the fades are left */
+
   /* Discord's Saturation slider: 1 is normal, 0 is grey. */
   --dp-sat: var(--saturation-factor, 1);
 
   /* One accent, the same everywhere. The default #0071E3 is AA: 4.70:1 with white. HIG #0088FF is only 3.52:1. */
   --dp-accent: hsl(from var(--dapple-accent) h calc(s * var(--dp-sat)) l);
-  --dp-accent-hover: color-mix(in srgb, var(--dp-accent), black 8%); /* hover deepens: Apple's lighter #0077ED drops white text to 4.3:1 */
-  --dp-accent-selected: color-mix(in srgb, var(--dp-accent), black 10%); /* deepened so white text keeps 4.5:1 under the gloss */
-  --dp-on-accent: oklch(from var(--dp-accent) clamp(0, (0.62 - l) * 1000, 1) 0 0); /* white on a deep accent, black on a pale one */
+  /* White on a deep accent, black on a pale one. Contrast depends on luminance, which is y here, and the two
+     are equally readable at 0.179. Switching there keeps every accent at 4.58:1 or better. */
+  --dp-on-accent: color(from var(--dp-accent) xyz-d65 clamp(0, (0.179 - y) * 100000, 0.9505) clamp(0, (0.179 - y) * 100000, 1) clamp(0, (0.179 - y) * 100000, 1.089));
+  /* The opposite of the text. Hovered and selected fills lean this way, so they always gain contrast: black under
+     white text, white under black. Apple's lighter #0077ED on hover would drop white text to 4.3:1. */
+  --dp-accent-away: color(from var(--dp-on-accent) srgb calc(1 - r) calc(1 - g) calc(1 - b));
+  --dp-accent-hover: color-mix(in srgb, var(--dp-accent), var(--dp-accent-away) 8%);
+  --dp-accent-selected: color-mix(in srgb, var(--dp-accent), var(--dp-accent-away) 10%);
   --dp-badge: hsl(from #e0252b h calc(s * var(--dp-sat)) l); /* AA: 4.70:1 with white. HIG red is only 3.57:1. */
 
   --dp-selected-bg: linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0)), var(--dp-accent-selected);
@@ -97,6 +104,9 @@
   --dp-solid-content: #ffffff;
   --dp-solid-control: #ffffff;
   --dp-solid-menu: #f8f8fa;
+  --dp-solid-surface-1: #ffffff;
+  --dp-solid-surface-2: #ffffff;
+  --dp-solid-surface-3: #ffffff;
   --dp-label: #1d1d1f;
   /* Raised from HIG's 0.6 / 0.3, which only pass AA on pure white. */
   --dp-label-2: rgba(30, 30, 40, 0.92);
@@ -106,7 +116,8 @@
   --dp-fill-2: rgba(120, 120, 128, 0.16);
   --dp-fill-3: rgba(120, 120, 128, 0.12);
   --dp-fill-4: rgba(120, 120, 128, 0.08);
-  --dp-link: hsl(from var(--dp-accent) h s 35%); /* AA on glass, including the darkest wallpaper band */
+  /* OKLCH, because one HSL lightness is far brighter in yellow or green than in blue, so links in those accents failed. */
+  --dp-link: oklch(from var(--dp-accent) 0.42 c h); /* AA for any accent, including the darkest wallpaper band */
   --dp-tint: hsl(from var(--dp-accent) h s 50%);
   --dp-red: hsl(from #ff383c h calc(s * var(--dp-sat)) l);
   --dp-red-text: hsl(from #c00012 h calc(s * var(--dp-sat)) l); /* AA, including on a translucent menu over a dimmed page */
@@ -120,7 +131,7 @@
   --dp-code-number: #2023b8;
   --dp-code-comment: #4c5a66;
   /* Role colours are picked for dark mode. This deepens them on light glass and keeps each hue. */
-  --dp-name-filter: brightness(0.62) saturate(1.6);
+  --dp-name-filter: brightness(0.45) saturate(1.6);
   --dp-scrim: rgba(40, 50, 90, 0.2);
   --dp-hairline: rgba(60, 60, 67, 0.14);
   --dp-edge: rgba(255, 255, 255, 0.94);
@@ -152,6 +163,9 @@
   --dp-solid-content: #1c1c1e;
   --dp-solid-control: #343438;
   --dp-solid-menu: #343438;
+  --dp-solid-surface-1: #303035;
+  --dp-solid-surface-2: #36363b;
+  --dp-solid-surface-3: #3b3b41;
   --dp-label: #f5f5f7;
   --dp-label-2: rgba(240, 240, 250, 0.8);
   --dp-label-3: rgba(240, 240, 250, 0.7);
@@ -160,7 +174,7 @@
   --dp-fill-2: rgba(120, 120, 128, 0.32);
   --dp-fill-3: rgba(120, 120, 128, 0.24);
   --dp-fill-4: rgba(120, 120, 128, 0.18);
-  --dp-link: hsl(from var(--dp-accent) h s 59%); /* AA on #1C1C1E */
+  --dp-link: oklch(from var(--dp-accent) 0.72 min(c, 0.15) h); /* AA for any accent. The cap keeps vivid ones inside sRGB, so their lightness holds. */
   --dp-tint: hsl(from var(--dp-accent) h s 55%);
   --dp-red: hsl(from #ff4245 h calc(s * var(--dp-sat)) l);
   --dp-red-text: hsl(from #ff6961 h calc(s * var(--dp-sat)) l);
@@ -204,7 +218,7 @@
   --dp-label-2: #e9ebf1;
   --dp-label-3: #e2e5eb;
   /* Colours tuned for thin glass: text stays strong rather than thickening the glass. */
-  --dp-link: hsl(from var(--dp-accent) h s 76%);
+  --dp-link: oklch(from var(--dp-accent) 0.81 min(c, 0.1) h);
   --dp-red-text: hsl(from #ff9d96 h calc(s * var(--dp-sat)) l);
   --dp-orange-text: hsl(from #ffad5c h calc(s * var(--dp-sat)) l);
   --dp-green-text: hsl(from #6ee28c h calc(s * var(--dp-sat)) l);
@@ -233,7 +247,8 @@
 [data-version="glass"][data-appearance="light"] {
   --dp-label-2: #23232c;
   --dp-label-3: #34343f;
-  --dp-link: hsl(from var(--dp-accent) h s 28%);
+  --dp-link: oklch(from var(--dp-accent) 0.38 c h);
+  --dp-name-filter: brightness(0.38) saturate(1.6); /* deeper than the base: thin glass lets darker bands through */
   --dp-red-text: hsl(from #9e000e h calc(s * var(--dp-sat)) l);
   --dp-orange-text: hsl(from #783b00 h calc(s * var(--dp-sat)) l);
   --dp-green-text: hsl(from #0b5723 h calc(s * var(--dp-sat)) l);
@@ -317,6 +332,9 @@
     --dp-composer-bg: var(--dp-solid-control);
     --dp-menu-bg: var(--dp-solid-menu);
     --dp-sheet-bg: var(--dp-solid-panel);
+    --dp-surface-1: var(--dp-solid-surface-1);
+    --dp-surface-2: var(--dp-solid-surface-2);
+    --dp-surface-3: var(--dp-solid-surface-3);
     --dp-backdrop-bg: var(--dp-scrim); /* a solid backdrop would hide the page completely */
   }
   :root {
@@ -355,5 +373,6 @@
     --dp-snap-t: 80ms;
     --dp-sheet-ease: ease;
     --dp-sheet-t: 160ms;
+    --dp-motion: 0;
   }
 }

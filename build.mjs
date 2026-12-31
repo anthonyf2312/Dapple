@@ -4,7 +4,8 @@
 //
 // Output is plain CSS with no runtime dependencies. Each file embeds its wallpapers, so a theme
 // works in Equicord, Vencord and BetterDiscord with no hosting and no extra CSP rules.
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
@@ -12,12 +13,14 @@ import sharp from 'sharp';
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const AUTHOR = 'anthonyf2312';
 const SOURCE = 'https://github.com/anthonyf2312/Dapple';
-const THEME_VERSION = '1.2.1';
+const THEME_VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
 const WALLPAPER_WIDTH = 2560; // the glass hides most of it, so anything larger is wasted bytes
 const WEBP_QUALITY = 80;
 // The Equicord Theme Library refuses a file containing any of these, even by chance inside base64.
 const REJECTED_TEXT = ['JFIF', 'Photoshop', 'PNG', 'GIF8', 'PDF-'];
 const CACHE = join(ROOT, '.cache', 'wallpapers');
+const DIST = join(ROOT, 'dist');
+const STAGING = join(ROOT, '.cache', 'dist'); // everything is built here first, so a failed build leaves dist/ alone
 const FONT = 'https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap';
 
 const VERSIONS = [
@@ -164,8 +167,11 @@ const findRejected = text => REJECTED_TEXT.find(marker => text.includes(marker))
 
 async function wallpaper(source) {
   mkdirSync(CACHE, { recursive: true });
-  const cached = join(CACHE, `${source.replace(/[^\w-]/g, '_')}.webp`);
-  const encode = quality => sharp(join(ROOT, 'assets', `${source}.png`))
+  const image = readFileSync(join(ROOT, 'assets', `${source}.png`));
+  // Named after what goes into it, so a new image or new settings can't pick up an old encoding.
+  const contents = createHash('sha256').update(image).update(`${WALLPAPER_WIDTH} ${WEBP_QUALITY}`).digest('hex').slice(0, 12);
+  const cached = join(CACHE, `${source.replace(/[^\w-]/g, '_')}-${contents}.webp`);
+  const encode = quality => sharp(image)
     .resize({ width: WALLPAPER_WIDTH, withoutEnlargement: true })
     .webp({ quality, effort: 6 })
     .toFile(cached);
@@ -183,11 +189,11 @@ async function wallpaper(source) {
 // CSS can't sample what's behind glass, but the build can. Each wallpaper is blurred the way the
 // glass will blur it and measured, so it gets only as much clamping as its brightest (or darkest)
 // band needs. Calm wallpapers stay open, and bright ones are held back just enough to stay legible.
+// The glass saturates before it clamps, but saturate() barely moves brightness, so it isn't measured.
 async function clampFor(source) {
   const { data } = await sharp(join(ROOT, 'assets', `${source}.png`))
     .resize({ width: 480 })
     .blur(8)
-    .modulate({ saturation: 1.7 }) // the glass saturates before it clamps, so measure what it will see
     .greyscale()
     .raw()
     .toBuffer({ resolveWithObject: true });
@@ -208,7 +214,7 @@ async function clampFor(source) {
     '--dp-dim-panel': dim(92, 0.22),
     '--dp-dim-content': dim(64, 0.36),
     '--dp-lift-panel': lift(184, 0.42),
-    '--dp-lift-content': lift(212, 0.52),
+    '--dp-lift-content': lift(198, 0.52), // contrast() only pulls dark bands toward mid grey, so 203 is the most it can reach
   };
 }
 
@@ -234,8 +240,8 @@ function writeTheme(path, css) {
 }
 
 async function main() {
-  rmSync(join(ROOT, 'dist'), { recursive: true, force: true });
-  mkdirSync(join(ROOT, 'dist', 'flavours'), { recursive: true });
+  rmSync(STAGING, { recursive: true, force: true });
+  mkdirSync(join(STAGING, 'flavours'), { recursive: true });
 
   const source = readFileSync(join(ROOT, 'src/theme.css'), 'utf8');
   if (!source.includes(ACCENT_MARKER)) throw new Error(`src/theme.css has lost its "${ACCENT_MARKER}" line`);
@@ -267,7 +273,7 @@ ${declarations(previewClamps[DEFAULT_WALLPAPER])}
     const styles = [tokensFor(v.id), theme].join('\n\n');
     warnUnusedTokens(styles);
     const css = [header(v.name, v.description), `@import url("${FONT}");`, styles, generated].join('\n\n');
-    writeTheme(join(ROOT, 'dist', `${v.file}.theme.css`), css);
+    writeTheme(join(STAGING, `${v.file}.theme.css`), css);
     console.log(`${v.file}.theme.css`.padEnd(44), kb(css));
   }
 
@@ -285,7 +291,7 @@ ${declarations(clamps)}
 }
 `;
     const file = `Dapple-Flavour-${f.name.replace(/\s+/g, '')}.theme.css`;
-    writeTheme(join(ROOT, 'dist', 'flavours', file), css);
+    writeTheme(join(STAGING, 'flavours', file), css);
     console.log(`flavours/${file}`.padEnd(44), kb(css));
   }
 
@@ -295,8 +301,11 @@ html:root:root {
 ${solidSurfaces()}
 }
 `;
-  writeTheme(join(ROOT, 'dist', 'flavours', 'Dapple-Flavour-NoBlur.theme.css'), noBlur);
+  writeTheme(join(STAGING, 'flavours', 'Dapple-Flavour-NoBlur.theme.css'), noBlur);
   console.log('flavours/Dapple-Flavour-NoBlur.theme.css'.padEnd(44), kb(noBlur));
+
+  rmSync(DIST, { recursive: true, force: true });
+  renameSync(STAGING, DIST);
 
   // The preview reads the same numbers, so its wallpaper picker matches the real theme.
   writeFileSync(join(ROOT, 'design', 'clamps.js'), `window.DAPPLE_CLAMPS = ${JSON.stringify(previewClamps, null, 2)};\n`);

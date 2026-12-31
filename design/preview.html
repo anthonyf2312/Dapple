@@ -86,9 +86,9 @@
     display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 0; overflow: visible;
   }
   .dock-item { position: relative; width: 44px; height: 44px; transform-origin: left center; transition: transform var(--dp-spring-t) var(--dp-spring); }
-  .dock-item:hover { transform: scale(1.16); z-index: 2; }
-  .dock-item:hover + .dock-item, .dock-item:has(+ .dock-item:hover) { transform: scale(1.07); }
-  .dock-item:active { transform: scale(1.04); transition-duration: var(--dp-snap-t); }
+  .dock-item:hover { transform: scale(calc(1 + .16 * var(--dp-motion))); z-index: 2; }
+  .dock-item:hover + .dock-item, .dock-item:has(+ .dock-item:hover) { transform: scale(calc(1 + .07 * var(--dp-motion))); }
+  .dock-item:active { transform: scale(calc(1 + .04 * var(--dp-motion))); transition-duration: var(--dp-snap-t); }
   .tile {
     width: 44px; height: 44px; display: grid; place-items: center;
     border-radius: var(--dp-r-icon); corner-shape: squircle;
@@ -118,7 +118,7 @@
     opacity: 0; transform: scale(.94); transform-origin: left center;
     transition: opacity 120ms, transform var(--dp-snap-t) var(--dp-snap); z-index: 40;
   }
-  .dock-item:hover .tip { opacity: 1; transform: scale(calc(1 / 1.16)); }
+  .dock-item:hover .tip { opacity: 1; transform: scale(calc(1 / (1 + .16 * var(--dp-motion)))); }
 
   /* Sidebar: a source list */
   .sidebar { display: flex; flex-direction: column; }
@@ -275,7 +275,7 @@
     font-size: 13px; letter-spacing: -.004em; transform-origin: top left; display: none;
   }
   .menu.open { display: block; animation: materialize var(--dp-sheet-t) var(--dp-sheet-ease) both; }
-  @keyframes materialize { from { opacity: 0; transform: scale(.9); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+  @keyframes materialize { from { opacity: 0; transform: scale(calc(1 - .1 * var(--dp-motion))); filter: blur(calc(8px * var(--dp-motion))); } to { opacity: 1; transform: none; filter: none; } }
   .menu button { width: 100%; height: 28px; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; border-radius: var(--dp-r-menu-row); corner-shape: squircle; text-align: left; }
   .menu button .i { width: 12px; height: 12px; color: var(--dp-label-3); }
   .menu button:hover { background: var(--dp-accent); color: #fff; }
