@@ -985,6 +985,25 @@ form.form .typing {
   overflow: hidden;
 }
 
+/* The emoji, GIF and sticker picker is the exception. Its dialog is only a frame for placing it, and it's as
+   wide as the chat and the sidebar together, so glass there fills the window beside the picker. The picker
+   itself is a panel one level further in, so that gets the glass instead. */
+.clickTrapContainer [role="dialog"]:has(> .drawerSizingWrapper) {
+  overflow: visible;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.drawerSizingWrapper > .contentWrapper {
+  overflow: hidden;
+  border-color: transparent;
+  border-radius: var(--dp-r-menu);
+  background: var(--dp-menu-bg);
+  backdrop-filter: var(--dp-menu-filter);
+  box-shadow: var(--dp-menu-shadow);
+}
+
 /* A profile brings its own card, and a frame can reach past the card's edges, so clipping here would cut it
    off. Profile effects play in here too, and glass is drawn as one piece with its contents and its shadow, so
    it would all be redrawn with every frame. That's the likely cause of the dark flicker in issue #1. */
