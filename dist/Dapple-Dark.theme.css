@@ -2,7 +2,7 @@
  * @name Dapple Dark
  * @description What if Apple designed Discord? Discord, in a new light. A Liquid Glass theme.
  * @author anthonyf2312
- * @version 1.2.1
+ * @version 1.2.2
  * @website https://github.com/anthonyf2312/Dapple
  * @source https://github.com/anthonyf2312/Dapple
  */
@@ -1535,5 +1535,5 @@ html:not(.full-motion) {
 --dp-dim-panel: 0.92;
 --dp-dim-content: 0.87;
 --dp-lift-panel: 0.33;
---dp-lift-content: 0.22;
+--dp-lift-content: 0.25;
 }

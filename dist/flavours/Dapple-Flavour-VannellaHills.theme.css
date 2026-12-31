@@ -2,7 +2,7 @@
  * @name Dapple Flavour: Vannella Hills
  * @description Turn this on alongside Dapple, Dapple Light or Dapple Dark to swap the wallpaper to Vannella Hills.
  * @author anthonyf2312
- * @version 1.2.1
+ * @version 1.2.2
  * @website https://github.com/anthonyf2312/Dapple
  * @source https://github.com/anthonyf2312/Dapple
  */
@@ -14,5 +14,5 @@ html:root {
 --dp-dim-panel: 0.79;
 --dp-dim-content: 0.64;
 --dp-lift-panel: 0.45;
---dp-lift-content: 0.22;
+--dp-lift-content: 0.34;
 }

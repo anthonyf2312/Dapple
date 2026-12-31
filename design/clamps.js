@@ -3,7 +3,7 @@ window.DAPPLE_CLAMPS = {
     "--dp-dim-panel": 0.92,
     "--dp-dim-content": 0.87,
     "--dp-lift-panel": 0.33,
-    "--dp-lift-content": 0.22
+    "--dp-lift-content": 0.25
   },
   "Chaos Ridge": {
     "--dp-dim-panel": 0.76,
@@ -15,13 +15,13 @@ window.DAPPLE_CLAMPS = {
     "--dp-dim-panel": 0.8,
     "--dp-dim-content": 0.64,
     "--dp-lift-panel": 0.71,
-    "--dp-lift-content": 0.22
+    "--dp-lift-content": 0.54
   },
   "Pelomyxa Pass": {
     "--dp-dim-panel": 0.73,
     "--dp-dim-content": 0.59,
     "--dp-lift-panel": 0.38,
-    "--dp-lift-content": 0.22
+    "--dp-lift-content": 0.29
   },
   "Proteus Valley": {
     "--dp-dim-panel": 0.75,
@@ -33,6 +33,6 @@ window.DAPPLE_CLAMPS = {
     "--dp-dim-panel": 0.79,
     "--dp-dim-content": 0.64,
     "--dp-lift-panel": 0.45,
-    "--dp-lift-content": 0.22
+    "--dp-lift-content": 0.34
   }
 };

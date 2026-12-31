@@ -10,7 +10,7 @@
 //   - a Dapple value is defined and never used, or used and never defined
 //
 // Everything it downloads is public: Discord's web page and stylesheets, and a community list of
-// Discord's class names. Nothing is sent anywhere.
+// the class names in its test release. Nothing is sent anywhere.
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,7 +20,8 @@ const ROOT = dirname(fileURLToPath(import.meta.url));
 const CACHE = join(ROOT, '.cache', 'discord');
 const SIX_HOURS = 6 * 60 * 60 * 1000;
 const DISCORD = 'https://discord.com';
-// The mirror midnight and system24 check against. The original list was taken down in November 2026.
+// The mirror midnight and system24 check against. The original list was taken down in November 2026, and this
+// one can fall months behind, so it's only used while it's at least as new as the Discord being checked.
 const CLASS_LISTS = 'https://raw.githubusercontent.com/Vexadros/DiscordClasses/main';
 const VERSIONS = ['Dapple', 'Dapple-Light', 'Dapple-Dark'];
 const refresh = process.argv.includes('--refresh');
@@ -58,6 +59,9 @@ async function saved(name, url, maxAge = Infinity) {
   }
 }
 
+// The names Discord's own stylesheets use today, each with its current ending.
+const classesIn = sheets => [...new Set(sheets.flatMap(({ css }) => [...css.matchAll(/\.([a-zA-Z][\w-]*_[\w-]{6})(?![\w-])/g)].map(match => match[1])))];
+
 async function classList(release) {
   const list = JSON.parse(await saved(`${release}classes.json`, `${CLASS_LISTS}/${release}classes.json`, SIX_HOURS));
   const classes = new Set();
@@ -67,7 +71,7 @@ async function classList(release) {
       if (typeof value === 'string') for (const name of value.split(' ')) if (name) classes.add(name);
     }
   }
-  return { classes: [...classes], version: list.host?.version?.split(' ')[0] ?? 'unknown' };
+  return { classes: [...classes], build: Number.parseInt(list.channel?.[release], 10) || 0 };
 }
 
 // Discord links some stylesheets from its page and loads the rest when a screen needs them. The
@@ -113,7 +117,7 @@ async function discordStylesheets() {
   const missing = startup.length + later.length - text.size;
   if (missing) notes.push(`${plural(missing, 'Discord stylesheet')} couldn't be downloaded and ${missing === 1 ? 'was' : 'were'} left out.`);
   const sheets = names => names.filter(name => text.has(name)).map(name => ({ name, css: text.get(name) }));
-  return { startup: sheets(startup), later: sheets(later), build };
+  return { startup: sheets(startup), later: sheets(later), build, incomplete: missing > 0 || !complete };
 }
 
 // --------------------------------------------------------------------------
@@ -146,23 +150,25 @@ function discordVariables(sheets) {
 // endings, container_idTHId on the new ones. Anything longer is a different, longer name.
 const ownClass = (name, discordClass) => discordClass.length === name.length + 7;
 
-function checkNames(names, stable, canary) {
+function checkNames(names, live, canary, build, incomplete) {
   const missing = [];
   const leaving = [];
   const greedy = [];
+  const canaryIsCurrent = canary.build >= Number(build);
+  const matches = (list, name) => list.filter(discordClass => discordClass.startsWith(`${name}_`));
   for (const name of names) {
-    const matches = list => list.classes.filter(discordClass => discordClass.startsWith(`${name}_`));
-    const inStable = matches(stable);
-    const inCanary = matches(canary);
-    if (!inStable.some(match => ownClass(name, match))) missing.push(name);
-    else if (!inCanary.some(match => ownClass(name, match))) leaving.push(name);
-    const extra = [...new Set([...inStable, ...inCanary].filter(match => !ownClass(name, match)))];
+    const now = matches(live, name);
+    const next = canaryIsCurrent ? matches(canary.classes, name) : [];
+    if (!now.some(match => ownClass(name, match))) missing.push(name);
+    else if (canaryIsCurrent && !next.some(match => ownClass(name, match))) leaving.push(name);
+    const extra = [...new Set([...now, ...next].filter(match => !ownClass(name, match)))];
     if (extra.length) greedy.push(`.${name} also matches ${extra.join(', ')}`);
   }
-  if (missing.length) failures.push(`Names Discord no longer has: ${missing.map(name => `.${name}`).join(', ')}. Find what replaced each one in the live client and update src/theme.css.`);
+  if (missing.length) failures.push(`Names that are in none of Discord's stylesheets: ${missing.map(name => `.${name}`).join(', ')}. Find what replaced each one in the live client and update src/theme.css. A class with no styles of its own looks the same from here, so check the live client before removing one.${incomplete ? ' Some stylesheets are missing from this run, so run it again first.' : ''}`);
   if (greedy.length) failures.push(`Names that match more than their own class:\n    ${greedy.join('\n    ')}\n  Tie each one to its parent in src/theme.css, or pick a different hook.`);
   if (leaving.length) notes.push(`Still fine today, but gone from Discord's test release, so about to break: ${leaving.map(name => `.${name}`).join(', ')}.`);
-  if (!missing.length && !greedy.length) passes.push(`Names       ${plural(names.length, 'class name')}, all found in Discord ${stable.version} and in its test release ${canary.version}`);
+  if (!canaryIsCurrent) notes.push(`The community list of class names ${canary.build ? `is from Discord build ${canary.build}, older than the ${build} people are running` : 'could not be read'}, so nothing here warns about names that are about to change.`);
+  if (!missing.length && !greedy.length) passes.push(`Names       ${plural(names.length, 'class name')}, all found in the stylesheets of Discord build ${build}${canaryIsCurrent ? ` and in test build ${canary.build}` : ''}`);
 }
 
 // --------------------------------------------------------------------------
@@ -241,12 +247,13 @@ function checkOwnValues() {
 // --------------------------------------------------------------------------
 
 async function main() {
-  const [stable, canary, { startup, later, build }] = await Promise.all([classList('stable'), classList('canary'), discordStylesheets()]);
+  // Only the early warning needs the community list, so the check carries on without it.
+  const [canary, { startup, later, build, incomplete }] = await Promise.all([classList('canary').catch(() => ({ classes: [], build: 0 })), discordStylesheets()]);
   const discord = discordVariables(withoutDebugColours(startup, later));
   const built = stripComments(readFileSync(join(ROOT, 'dist', 'Dapple.theme.css'), 'utf8'));
   const mine = new Set([...variablesSet(built)].filter(name => !isOwn(name)));
 
-  checkNames(namesIn(readFileSync(join(ROOT, 'src', 'theme.css'), 'utf8')), stable, canary);
+  checkNames(namesIn(readFileSync(join(ROOT, 'src', 'theme.css'), 'utf8')), classesIn([...startup, ...later]), canary, build, incomplete);
   checkVariables(mine, discord);
   checkAccent(mine, discord, startup, later);
   checkOwnValues();

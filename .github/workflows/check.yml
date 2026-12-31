@@ -1,0 +1,68 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 7 * * 1" # Mondays, because Discord changes without Dapple changing
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # People install straight from dist/, so it has to be what the source builds.
+      - name: Is dist/ up to date?
+        run: |
+          git add --intent-to-add dist design/clamps.js
+          git diff --exit-code --stat -- dist design/clamps.js || {
+            echo "::error::dist/ doesn't match the source. Run npm run build and commit the result."
+            exit 1
+          }
+      - name: Does it still match today's Discord?
+        run: node check.mjs
+
+  # A failed weekly check means Discord has changed something, so it opens an issue, once.
+  report:
+    needs: check
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: The weekly check against Discord failed
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - run: |
+          open=$(gh issue list --state open --limit 200 --json title --jq '[.[] | select(.title == env.TITLE)] | length')
+          if [ "$open" = 0 ]; then
+            gh issue create --title "$TITLE" --body "Dapple no longer matches the Discord people are running, or the check couldn't reach it. [This run]($RUN) says which."
+          fi
+
+  # A new version number on main becomes a release, so people can go back to one by its tag.
+  release:
+    needs: check
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          tag="v$(jq -r .version package.json)"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$GITHUB_SHA" --title "Dapple ${tag#v}" --generate-notes
