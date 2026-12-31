@@ -17,6 +17,9 @@ html:root:root {
 --dp-composer-bg: var(--dp-solid-control);
 --dp-menu-bg: var(--dp-solid-menu);
 --dp-sheet-bg: var(--dp-solid-panel);
+--dp-surface-1: var(--dp-solid-surface-1);
+--dp-surface-2: var(--dp-solid-surface-2);
+--dp-surface-3: var(--dp-solid-surface-3);
 --dp-backdrop-bg: var(--dp-scrim);
 --dp-panel-filter: none !important;
 --dp-dock-filter: none !important;

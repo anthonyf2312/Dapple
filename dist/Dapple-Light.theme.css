@@ -70,14 +70,21 @@
   --dp-sheet-ease: linear(0, 0.016 2.2%, 0.056 4.4%, 0.148 7.8%, 0.516 18.9%, 0.642 23.3%, 0.745 27.8%, 0.826 32.2%, 0.899 37.8%, 0.954 44.4%, 0.988 52.2%, 1.005 64.4%, 1);
   --dp-sheet-t: 455ms; /* 0.85 / 0.34: menus and sheets arriving */
 
+  --dp-motion: 1; /* 0 under Reduce Motion: nothing grows, slides or blurs in, and only the fades are left */
+
   /* Discord's Saturation slider: 1 is normal, 0 is grey. */
   --dp-sat: var(--saturation-factor, 1);
 
   /* One accent, the same everywhere. The default #0071E3 is AA: 4.70:1 with white. HIG #0088FF is only 3.52:1. */
   --dp-accent: hsl(from var(--dapple-accent) h calc(s * var(--dp-sat)) l);
-  --dp-accent-hover: color-mix(in srgb, var(--dp-accent), black 8%); /* hover deepens: Apple's lighter #0077ED drops white text to 4.3:1 */
-  --dp-accent-selected: color-mix(in srgb, var(--dp-accent), black 10%); /* deepened so white text keeps 4.5:1 under the gloss */
-  --dp-on-accent: oklch(from var(--dp-accent) clamp(0, (0.62 - l) * 1000, 1) 0 0); /* white on a deep accent, black on a pale one */
+  /* White on a deep accent, black on a pale one. Contrast depends on luminance, which is y here, and the two
+     are equally readable at 0.179. Switching there keeps every accent at 4.58:1 or better. */
+  --dp-on-accent: color(from var(--dp-accent) xyz-d65 clamp(0, (0.179 - y) * 100000, 0.9505) clamp(0, (0.179 - y) * 100000, 1) clamp(0, (0.179 - y) * 100000, 1.089));
+  /* The opposite of the text. Hovered and selected fills lean this way, so they always gain contrast: black under
+     white text, white under black. Apple's lighter #0077ED on hover would drop white text to 4.3:1. */
+  --dp-accent-away: color(from var(--dp-on-accent) srgb calc(1 - r) calc(1 - g) calc(1 - b));
+  --dp-accent-hover: color-mix(in srgb, var(--dp-accent), var(--dp-accent-away) 8%);
+  --dp-accent-selected: color-mix(in srgb, var(--dp-accent), var(--dp-accent-away) 10%);
   --dp-badge: hsl(from #e0252b h calc(s * var(--dp-sat)) l); /* AA: 4.70:1 with white. HIG red is only 3.57:1. */
 
   --dp-selected-bg: linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0)), var(--dp-accent-selected);
@@ -105,6 +112,9 @@
   --dp-solid-content: #ffffff;
   --dp-solid-control: #ffffff;
   --dp-solid-menu: #f8f8fa;
+  --dp-solid-surface-1: #ffffff;
+  --dp-solid-surface-2: #ffffff;
+  --dp-solid-surface-3: #ffffff;
   --dp-label: #1d1d1f;
   /* Raised from HIG's 0.6 / 0.3, which only pass AA on pure white. */
   --dp-label-2: rgba(30, 30, 40, 0.92);
@@ -114,7 +124,8 @@
   --dp-fill-2: rgba(120, 120, 128, 0.16);
   --dp-fill-3: rgba(120, 120, 128, 0.12);
   --dp-fill-4: rgba(120, 120, 128, 0.08);
-  --dp-link: hsl(from var(--dp-accent) h s 35%); /* AA on glass, including the darkest wallpaper band */
+  /* OKLCH, because one HSL lightness is far brighter in yellow or green than in blue, so links in those accents failed. */
+  --dp-link: oklch(from var(--dp-accent) 0.42 c h); /* AA for any accent, including the darkest wallpaper band */
   --dp-tint: hsl(from var(--dp-accent) h s 50%);
   --dp-red: hsl(from #ff383c h calc(s * var(--dp-sat)) l);
   --dp-red-text: hsl(from #c00012 h calc(s * var(--dp-sat)) l); /* AA, including on a translucent menu over a dimmed page */
@@ -128,7 +139,7 @@
   --dp-code-number: #2023b8;
   --dp-code-comment: #4c5a66;
   /* Role colours are picked for dark mode. This deepens them on light glass and keeps each hue. */
-  --dp-name-filter: brightness(0.62) saturate(1.6);
+  --dp-name-filter: brightness(0.45) saturate(1.6);
   --dp-scrim: rgba(40, 50, 90, 0.2);
   --dp-hairline: rgba(60, 60, 67, 0.14);
   --dp-edge: rgba(255, 255, 255, 0.94);
@@ -182,6 +193,9 @@
     --dp-composer-bg: var(--dp-solid-control);
     --dp-menu-bg: var(--dp-solid-menu);
     --dp-sheet-bg: var(--dp-solid-panel);
+    --dp-surface-1: var(--dp-solid-surface-1);
+    --dp-surface-2: var(--dp-solid-surface-2);
+    --dp-surface-3: var(--dp-solid-surface-3);
     --dp-backdrop-bg: var(--dp-scrim); /* a solid backdrop would hide the page completely */
 }
 
@@ -213,6 +227,7 @@
     --dp-snap-t: 80ms;
     --dp-sheet-ease: ease;
     --dp-sheet-t: 160ms;
+    --dp-motion: 0;
 }
 }
 
@@ -546,9 +561,9 @@
   --icon-status-online: var(--dp-green);
   --icon-status-idle: var(--dp-orange);
   --icon-status-dnd: var(--dp-red);
-  --text-status-online: var(--dp-green);
-  --text-status-idle: var(--dp-orange);
-  --text-status-dnd: var(--dp-red);
+  --text-status-online: var(--dp-green-text);
+  --text-status-idle: var(--dp-orange-text);
+  --text-status-dnd: var(--dp-red-text);
 
   /* Errors, warnings and successes. Text and icons use the deeper colours made for reading,
      and anything that carries white text uses the badge red. */
@@ -653,7 +668,8 @@ body {
   align-items: center;
 }
 
-[data-fullscreen] > :is([class^="bar_"], [class*=" bar_"]) :is([class^="leading_"], [class*=" leading_"]) {
+/* Room for the traffic lights. The browser version has none. */
+html:not(.platform-web) [data-fullscreen] > :is([class^="bar_"], [class*=" bar_"]) :is([class^="leading_"], [class*=" leading_"]) {
   padding-inline-start: 72px;
 }
 
@@ -828,17 +844,17 @@ html:not(.app-focused) :is([class^="winButtons_"], [class*=" winButtons_"]):not(
 }
 
 [data-list-id="guildsnav"] :is([class^="listItem_"], [class*=" listItem_"]):hover {
-  transform: scale(1.12);
+  transform: scale(calc(1 + 0.12 * var(--dp-motion)));
   z-index: 2;
 }
 
 [data-list-id="guildsnav"] :is([class^="listItem_"], [class*=" listItem_"]):hover + :is([class^="listItem_"], [class*=" listItem_"]),
 [data-list-id="guildsnav"] :is([class^="listItem_"], [class*=" listItem_"]):has(+ :is([class^="listItem_"], [class*=" listItem_"]):hover) {
-  transform: scale(1.05);
+  transform: scale(calc(1 + 0.05 * var(--dp-motion)));
 }
 
 [data-list-id="guildsnav"] :is([class^="listItem_"], [class*=" listItem_"]):active {
-  transform: scale(1.03);
+  transform: scale(calc(1 + 0.03 * var(--dp-motion)));
   transition-duration: var(--dp-snap-t);
 }
 
@@ -904,7 +920,7 @@ html:not(.app-focused) :is([class^="winButtons_"], [class*=" winButtons_"]):not(
 }
 
 :is([class^="containerDefault_"], [class*=" containerDefault_"]) :is([class^="link_"], [class*=" link_"]):active {
-  transform: scale(0.98);
+  transform: scale(calc(1 - 0.02 * var(--dp-motion)));
 }
 
 :is([class^="containerDefault_"], [class*=" containerDefault_"]) :is([class^="name_"], [class*=" name_"]) {
@@ -952,6 +968,18 @@ html:not(.app-focused) :is([class^="winButtons_"], [class*=" winButtons_"]):not(
   background: var(--dp-chip-bg) !important;
   backdrop-filter: var(--dp-chip-filter);
   box-shadow: var(--dp-chip-shadow);
+}
+
+/* The sidebar carries Discord's own light or dark class, which colours these icons directly. Dapple Light
+   and Dapple Dark keep one appearance whatever Discord is set to, so the icons follow the glass instead. */
+[data-fullscreen] :is([class^="panels_"], [class*=" panels_"]) :is([class^="iconForeground_"], [class*=" iconForeground_"]) {
+  color: var(--dp-label-2);
+}
+
+/* Equicord's CollapsibleUI plugin stretches this panel across the whole sidebar, over the Dock. This is the
+   plugin's own selector with .panels added, so it outranks that one rule and nothing else it does. */
+[data-vc-collapsible-ui-sidebar-channel-list-expanded]:not([data-vc-collapsible-ui-sidebar-user-area-detached]) :is([class^="panels_"], [class*=" panels_"])[data-vc-collapsible-ui-user-area] {
+  inset-inline: calc(var(--custom-guild-list-width) + var(--dp-gap) * 2 + 8px) 8px !important;
 }
 
 /* The list stops just above the user panel. Discord reserves 10px too little for it here. */
@@ -1146,6 +1174,7 @@ html:not(.app-focused) :is([class^="winButtons_"], [class*=" winButtons_"]):not(
 :is([class^="newMessagesBar_"], [class*=" newMessagesBar_"]) {
   top: 66px;
   background-color: var(--dp-accent);
+  color: var(--dp-on-accent);
   box-shadow: var(--dp-selected-shadow);
 }
 
@@ -1189,7 +1218,7 @@ form:is([class^="form_"], [class*=" form_"]) :is([class^="typing_"], [class*=" t
    -------------------------------------------------------------------------- */
 
 /* Discord draws a 1px border here, which shows as a straight line beside the rounded corners. */
-:is([class^="content_"], [class*=" content_"]) > :is([class^="container_"], [class*=" container_"]):has(:is([class^="membersWrap_"], [class*=" membersWrap_"])) {
+:is([class^="content_"], [class*=" content_"]) > :is([class^="container_"], [class*=" container_"]):has(> :is([class^="membersWrap_"], [class*=" membersWrap_"])) {
   border: 0 !important;
   background: none;
 }
@@ -1260,8 +1289,8 @@ form:is([class^="form_"], [class*=" form_"]) :is([class^="typing_"], [class*=" t
 @keyframes dp-materialize {
   from {
     opacity: 0;
-    transform: scale(0.94);
-    filter: blur(6px);
+    transform: scale(calc(1 - 0.06 * var(--dp-motion)));
+    filter: blur(calc(6px * var(--dp-motion)));
   }
 }
 
@@ -1342,6 +1371,68 @@ form:is([class^="form_"], [class*=" form_"]) :is([class^="typing_"], [class*=" t
   overflow: hidden;
 }
 
+/* A profile brings its own card, and a frame or an animated effect can reach past the card's edges. So the
+   popout around it stays bare: a clip would cut the frame off, and glass or a large shadow around something
+   that moves is redrawn with every frame of it, which shows as a dark box flickering around the card. */
+:is([class^="clickTrapContainer_"], [class*=" clickTrapContainer_"]) [role="dialog"]:has(.user-profile-popout) {
+  overflow: visible;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+/* A profile with no colours of its own still needs glass. It sits on a layer behind the card's contents, so
+   nothing that moves is ever inside it. */
+.user-profile-popout:not(.custom-user-profile-theme) {
+  isolation: isolate;
+  background: none;
+}
+
+.user-profile-popout:not(.custom-user-profile-theme)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--dp-menu-bg);
+  backdrop-filter: var(--dp-menu-filter);
+  pointer-events: none;
+}
+
+/* A coloured profile is light or dark by its own colours, not the page's, and Discord marks which. Without
+   these it would inherit the page's text, so a white profile in dark mode would get white text. */
+.custom-user-profile-theme.theme-light {
+  --dp-label: #1d1d1f;
+  --dp-label-2: #23232c;
+  --dp-label-3: #34343f;
+  --dp-label-4: rgba(30, 30, 40, 0.3);
+  --dp-link: oklch(from var(--dp-accent) 0.38 c h);
+  --dp-red-text: hsl(from #9e000e h calc(s * var(--dp-sat)) l);
+  --dp-orange-text: hsl(from #783b00 h calc(s * var(--dp-sat)) l);
+  --dp-green-text: hsl(from #0b5723 h calc(s * var(--dp-sat)) l);
+  --dp-code-bg: rgba(255, 255, 255, 0.5);
+  --dp-hairline: rgba(60, 60, 67, 0.14);
+  --dp-surface-1: rgba(255, 255, 255, 0.72);
+  --dp-surface-2: rgba(255, 255, 255, 0.82);
+  --dp-surface-3: rgba(255, 255, 255, 0.9);
+}
+
+.custom-user-profile-theme.theme-dark {
+  --dp-label: #f5f5f7;
+  --dp-label-2: #e9ebf1;
+  --dp-label-3: #e2e5eb;
+  --dp-label-4: rgba(240, 240, 250, 0.26);
+  --dp-link: oklch(from var(--dp-accent) 0.81 min(c, 0.1) h);
+  --dp-red-text: hsl(from #ff9d96 h calc(s * var(--dp-sat)) l);
+  --dp-orange-text: hsl(from #ffad5c h calc(s * var(--dp-sat)) l);
+  --dp-green-text: hsl(from #6ee28c h calc(s * var(--dp-sat)) l);
+  --dp-code-bg: rgba(6, 8, 14, 0.34);
+  --dp-hairline: rgba(255, 255, 255, 0.1);
+  --dp-surface-1: rgba(44, 44, 54, 0.64);
+  --dp-surface-2: rgba(44, 44, 54, 0.74);
+  --dp-surface-3: rgba(44, 44, 54, 0.84);
+}
+
 /* Behind a sheet, the page shows through the same dark glass as the chat. */
 :is([class^="layerContainer_"], [class*=" layerContainer_"]) > :is([class^="scrim_"], [class*=" scrim_"]) {
   background: var(--dp-backdrop-bg);
@@ -1369,7 +1460,7 @@ button[data-mana-component="button"],
 
 button[data-mana-component="button"]:active,
 :is([class^="lookFilled_"], [class*=" lookFilled_"]):active {
-  transform: scale(0.96);
+  transform: scale(calc(1 - 0.04 * var(--dp-motion)));
 }
 
 /* macOS only shows the hand on links. */
@@ -1390,6 +1481,7 @@ html:not(.full-motion) {
   --dp-snap-t: 80ms;
   --dp-sheet-ease: ease;
   --dp-sheet-t: 160ms;
+  --dp-motion: 0;
 }
 
 /* --------------------------------------------------------------------------
@@ -1424,8 +1516,11 @@ html:not(.full-motion) {
   --background-gradient-lowest: initial !important;
 }
 
-/* Pages without a chat, like Friends, Shop and Quests, sit on the same material. */
-[data-fullscreen] :is([class^="page_"], [class*=" page_"]) > :not(:has(:is([class^="channelArea_"], [class*=" channelArea_"]))) {
+/* Pages without a chat, like Friends, Shop and Quests, sit on the same material. Discord wraps a channel in
+   one plain element, with the chat straight inside it, or with .channelArea between them for accounts in its
+   Friends sidebar test. Other pages use the .chat class too, but only a channel's has that attribute. Looking
+   one level down is also much cheaper than searching the whole page each time something changes. */
+[data-fullscreen] :is([class^="page_"], [class*=" page_"]) > :not(:has(> :is([class^="channelArea_"], [class*=" channelArea_"]), > :is([class^="chat_"], [class*=" chat_"])[data-has-border])) {
   overflow: hidden;
   border-radius: var(--dp-r-panel) !important;
   background: var(--dp-content-bg) !important;
