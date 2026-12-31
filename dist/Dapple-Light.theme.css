@@ -1371,9 +1371,9 @@ form:is([class^="form_"], [class*=" form_"]) :is([class^="typing_"], [class*=" t
   overflow: hidden;
 }
 
-/* A profile brings its own card, and a frame or an animated effect can reach past the card's edges. So the
-   popout around it stays bare: a clip would cut the frame off, and glass or a large shadow around something
-   that moves is redrawn with every frame of it, which shows as a dark box flickering around the card. */
+/* A profile brings its own card, and a frame can reach past the card's edges, so clipping here would cut it
+   off. Profile effects play in here too, and glass is drawn as one piece with its contents and its shadow, so
+   it would all be redrawn with every frame. That's the likely cause of the dark flicker in issue #1. */
 :is([class^="clickTrapContainer_"], [class*=" clickTrapContainer_"]) [role="dialog"]:has(.user-profile-popout) {
   overflow: visible;
   background: none;
