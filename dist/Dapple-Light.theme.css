@@ -2,7 +2,7 @@
  * @name Dapple Light
  * @description What if Apple designed Discord? Discord, in a new light. A Liquid Glass theme.
  * @author anthonyf2312
- * @version 1.2.2
+ * @version 1.2.3
  * @website https://github.com/anthonyf2312/Dapple
  * @source https://github.com/anthonyf2312/Dapple
  */
@@ -1369,6 +1369,25 @@ form:is([class^="form_"], [class*=" form_"]) :is([class^="typing_"], [class*=" t
 /* Only dialogs clip their corners. A listbox scrolls itself, so clipping would stop that. */
 :is([class^="clickTrapContainer_"], [class*=" clickTrapContainer_"]) [role="dialog"] {
   overflow: hidden;
+}
+
+/* The emoji, GIF and sticker picker is the exception. Its dialog is only a frame for placing it, and it's as
+   wide as the chat and the sidebar together, so glass there fills the window beside the picker. The picker
+   itself is a panel one level further in, so that gets the glass instead. */
+:is([class^="clickTrapContainer_"], [class*=" clickTrapContainer_"]) [role="dialog"]:has(> :is([class^="drawerSizingWrapper_"], [class*=" drawerSizingWrapper_"])) {
+  overflow: visible;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+:is([class^="drawerSizingWrapper_"], [class*=" drawerSizingWrapper_"]) > :is([class^="contentWrapper_"], [class*=" contentWrapper_"]) {
+  overflow: hidden;
+  border-color: transparent;
+  border-radius: var(--dp-r-menu);
+  background: var(--dp-menu-bg);
+  backdrop-filter: var(--dp-menu-filter);
+  box-shadow: var(--dp-menu-shadow);
 }
 
 /* A profile brings its own card, and a frame can reach past the card's edges, so clipping here would cut it
